@@ -1,2 +1,77 @@
 ---
-# tasks file for seed
+# Ce role n'ecrit QUE dans les tables du referentiel : zone, equipe, pmz.
+# Les tables etat_pmz, ticket, historique et mail_archive ne sont citees
+# nulle part ici, c'est volontaire et c'est verifie par un test.
+
+- name: Créer le dossier des scripts SQL
+  ansible.builtin.file:
+    path: "{{ seed_dossier }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Attendre que PostgreSQL accepte les connexions
+  ansible.builtin.wait_for:
+    host: "{{ seed_hote }}"
+    port: "{{ seed_port }}"
+    timeout: 120
+
+- name: Déposer le schéma
+  ansible.builtin.copy:
+    src: schema.sql
+    dest: "{{ seed_dossier }}/schema.sql"
+    owner: root
+    group: root
+    mode: "0640"
+  register: _schema
+
+- name: Appliquer le schéma (CREATE TABLE IF NOT EXISTS, rejouable)
+  community.postgresql.postgresql_script:
+    path: "{{ seed_dossier }}/schema.sql"
+    login_host: "{{ seed_hote }}"
+    login_port: "{{ seed_port }}"
+    login_user: "{{ seed_utilisateur }}"
+    login_password: "{{ vault_db_password }}"
+    db: "{{ seed_base }}"
+  changed_when: _schema.changed
+
+- name: Générer le référentiel depuis l'inventaire
+  ansible.builtin.template:
+    src: referentiel.sql.j2
+    dest: "{{ seed_dossier }}/referentiel.sql"
+    owner: root
+    group: root
+    mode: "0640"
+  register: _referentiel
+
+- name: Appliquer le référentiel (upsert, aucun DELETE)
+  community.postgresql.postgresql_script:
+    path: "{{ seed_dossier }}/referentiel.sql"
+    login_host: "{{ seed_hote }}"
+    login_port: "{{ seed_port }}"
+    login_user: "{{ seed_utilisateur }}"
+    login_password: "{{ vault_db_password }}"
+    db: "{{ seed_base }}"
+  when: _referentiel.changed
+
+- name: Compter ce qui a été chargé
+  community.postgresql.postgresql_query:
+    query: >
+      SELECT (SELECT count(*) FROM zone   WHERE actif) AS zones,
+             (SELECT count(*) FROM pmz    WHERE actif) AS pmz,
+             (SELECT count(*) FROM equipe WHERE actif) AS equipes
+    login_host: "{{ seed_hote }}"
+    login_port: "{{ seed_port }}"
+    login_user: "{{ seed_utilisateur }}"
+    login_password: "{{ vault_db_password }}"
+    db: "{{ seed_base }}"
+  register: _compte
+  changed_when: false
+
+- name: Afficher le référentiel chargé
+  ansible.builtin.debug:
+    msg: >-
+      Référentiel : {{ _compte.query_result[0].zones }} zones,
+      {{ _compte.query_result[0].pmz }} PMZ,
+      {{ _compte.query_result[0].equipes }} équipes

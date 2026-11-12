@@ -1,2 +1,7 @@
 ---
-# defaults file for seed
+seed_dossier: /opt/pmz/sql
+seed_base: pmz
+seed_utilisateur: pmz
+# seed_mot_de_passe vient du Vault (vault_db_password)
+seed_hote: 127.0.0.1
+seed_port: 5432

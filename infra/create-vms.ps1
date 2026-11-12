@@ -90,24 +90,18 @@ if (Test-Path $iso) {
 } else {
   $base = 'https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/'
   Journal 'Recherche de la derniere image netinst...'
-  $entetes = @{ 'User-Agent' = 'Mozilla/5.0' }
-  $motif   = 'debian-[0-9][0-9.]*-amd64-netinst\.iso'
-  $nomIso  = $null
-
-  foreach ($source in @(($base + 'SHA256SUMS'), $base)) {
-    try {
-      $brut = (Invoke-WebRequest -UseBasicParsing -Headers $entetes $source).Content
-      if ($brut -isnot [string]) { $brut = [Text.Encoding]::UTF8.GetString($brut) }
-      Journal ("$source -> " + $brut.Length + ' caracteres')
-      $m = [regex]::Match($brut, $motif)
-      if ($m.Success) { $nomIso = $m.Value; break }
-      Journal ('  rien trouve, debut du contenu : ' + ($brut.Substring(0, [Math]::Min(200, $brut.Length)) -replace "\s+", ' '))
-    } catch {
-      Journal ("  echec sur $source : " + $_.Exception.Message)
-    }
+  # Nom releve le 12/11/2026 sur cdimage.debian.org (Debian 13 "trixie").
+  # La verification en ligne ne sert qu'a prendre une version plus recente si elle existe.
+  $nomIso = 'debian-13.7.0-amd64-netinst.iso'
+  try {
+    $brut = (Invoke-WebRequest -UseBasicParsing -Headers @{ 'User-Agent' = 'Mozilla/5.0' } ($base + 'SHA256SUMS')).Content
+    if ($brut -isnot [string]) { $brut = [Text.Encoding]::UTF8.GetString($brut) }
+    $m = [regex]::Match($brut, 'debian-[0-9][0-9.]*-amd64-netinst\.iso')
+    if ($m.Success) { $nomIso = $m.Value }
+  } catch {
+    Journal ('  verification en ligne impossible, on garde ' + $nomIso)
   }
-
-  if (-not $nomIso) { Journal 'ERREUR : nom de l ISO introuvable'; Read-Host 'Entree pour fermer'; exit 1 }
+  Journal "Image retenue : $nomIso"
   Journal "Telechargement de $nomIso (environ 700 Mo, patience)..."
   Invoke-WebRequest -UseBasicParsing ($base + $nomIso) -OutFile $iso
   Journal ("ISO telechargee : {0:N0} Mo" -f ((Get-Item $iso).Length / 1MB))

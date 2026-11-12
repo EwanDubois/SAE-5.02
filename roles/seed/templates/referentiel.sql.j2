@@ -1,0 +1,63 @@
+-- Genere par Ansible depuis inventory/group_vars/all/referentiel.yml
+-- NE PAS MODIFIER A LA MAIN : ce fichier est reecrit a chaque deploiement.
+--
+-- Trois regles, qui sont la reponse au point 3 de la validation :
+--   1. upsert sur l'identifiant naturel  -> relancer ne cree pas de doublon
+--   2. aucun DELETE                      -> rien n'est perdu
+--   3. aucune table metier citee ici     -> les etats et tickets survivent
+
+BEGIN;
+
+{% for z in zones %}
+-- ---- zone {{ z.code }} ----
+INSERT INTO zone (code, libelle, commune, actif)
+VALUES ('{{ z.code | replace("'", "''") }}',
+        '{{ z.libelle | replace("'", "''") }}',
+        '{{ z.commune | replace("'", "''") }}',
+        TRUE)
+ON CONFLICT (code) DO UPDATE
+   SET libelle = EXCLUDED.libelle,
+       commune = EXCLUDED.commune,
+       actif   = TRUE;
+
+INSERT INTO equipe (nom, contact, zone_code, actif)
+VALUES ('{{ z.equipe.nom | replace("'", "''") }}',
+        '{{ z.equipe.contact | replace("'", "''") }}',
+        '{{ z.code | replace("'", "''") }}',
+        TRUE)
+ON CONFLICT (nom) DO UPDATE
+   SET contact   = EXCLUDED.contact,
+       zone_code = EXCLUDED.zone_code,
+       actif     = TRUE;
+
+{% for p in z.pmz %}
+INSERT INTO pmz (identifiant, libelle, latitude, longitude, capacite, locaux, zone_code, actif)
+VALUES ('{{ p.identifiant | replace("'", "''") }}',
+        '{{ p.libelle | replace("'", "''") }}',
+        {{ p.latitude }}, {{ p.longitude }},
+        {{ p.capacite }}, {{ p.locaux }},
+        '{{ z.code | replace("'", "''") }}',
+        TRUE)
+ON CONFLICT (identifiant) DO UPDATE
+   SET libelle   = EXCLUDED.libelle,
+       latitude  = EXCLUDED.latitude,
+       longitude = EXCLUDED.longitude,
+       capacite  = EXCLUDED.capacite,
+       locaux    = EXCLUDED.locaux,
+       zone_code = EXCLUDED.zone_code,
+       actif     = TRUE;
+{% endfor %}
+{% endfor %}
+
+-- Ce qui a disparu de l'inventaire est desactive, pas supprime :
+-- un DELETE emporterait les tickets et l'historique rattaches.
+UPDATE pmz    SET actif = FALSE
+ WHERE actif AND identifiant NOT IN ({% for z in zones %}{% for p in z.pmz %}'{{ p.identifiant | replace("'", "''") }}'{% if not loop.last %}, {% endif %}{% endfor %}{% if not loop.last %}, {% endif %}{% endfor %});
+
+UPDATE equipe SET actif = FALSE
+ WHERE actif AND nom NOT IN ({% for z in zones %}'{{ z.equipe.nom | replace("'", "''") }}'{% if not loop.last %}, {% endif %}{% endfor %});
+
+UPDATE zone   SET actif = FALSE
+ WHERE actif AND code NOT IN ({% for z in zones %}'{{ z.code | replace("'", "''") }}'{% if not loop.last %}, {% endif %}{% endfor %});
+
+COMMIT;
