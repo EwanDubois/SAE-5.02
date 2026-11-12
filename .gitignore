@@ -4,3 +4,4 @@
 *.local
 app/__pycache__/
 roles/*/tests/
+infra/install.log
