@@ -1,2 +1,41 @@
 ---
-# tasks file for docker
+- name: Créer le répertoire des clés apt
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Télécharger la clé GPG Docker
+  ansible.builtin.get_url:
+    url: "{{ docker_url_cle }}"
+    dest: "{{ docker_chemin_cle }}"
+    mode: "0644"
+
+- name: Déclarer le dépôt Docker
+  ansible.builtin.apt_repository:
+    repo: "{{ docker_depot }}"
+    filename: docker
+    state: present
+    update_cache: true
+
+- name: Installer Docker Engine et Compose
+  ansible.builtin.apt:
+    name: "{{ docker_paquets }}"
+    state: present
+
+- name: Démarrer et activer le service Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Ajouter l'utilisateur applicatif au groupe docker
+  ansible.builtin.user:
+    name: "{{ docker_utilisateur }}"
+    groups: docker
+    append: true
+
+- name: Vérifier que Docker répond
+  ansible.builtin.command: docker info
+  register: _docker_info
+  changed_when: false

@@ -1,2 +1,15 @@
 ---
-# defaults file for docker
+# Dépôt officiel Docker pour Debian
+docker_url_cle: https://download.docker.com/linux/debian/gpg
+docker_chemin_cle: /etc/apt/keyrings/docker.asc
+docker_depot: "deb [arch={{ docker_architecture }} signed-by={{ docker_chemin_cle }}] https://download.docker.com/linux/debian {{ ansible_distribution_release }} stable"
+
+docker_paquets:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Utilisateur ajouté au groupe docker (reprend celui du rôle common)
+docker_utilisateur: "{{ common_utilisateur | default('deploy') }}"

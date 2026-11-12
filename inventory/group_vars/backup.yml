@@ -1,0 +1,4 @@
+---
+# VM-backup : uniquement SSH, elle ne sert que de cible rsync
+common_ports_autorises:
+  - 22

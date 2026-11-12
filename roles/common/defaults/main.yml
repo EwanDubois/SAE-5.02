@@ -1,2 +1,26 @@
 ---
-# defaults file for common
+# Utilisateur applicatif créé sur les deux VM
+common_utilisateur: deploy
+common_groupes_sup: []
+
+# Clé publique déposée pour cet utilisateur.
+# Par défaut on reprend celle du poste de contrôle.
+common_cle_publique: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub') }}"
+
+# Paquets de base
+common_paquets:
+  - ca-certificates
+  - curl
+  - gnupg
+  - rsync
+  - python3-psycopg2
+  - ufw
+
+common_fuseau: Europe/Paris
+
+# Durcissement SSH. La clé est déposée AVANT, donc pas de risque de verrouillage.
+common_durcir_ssh: true
+
+# Ports ouverts sur cette machine. Surchargé par groupe (voir group_vars).
+common_ports_autorises:
+  - 22

@@ -1,0 +1,5 @@
+---
+# VM-app : seul le 443 est publié, plus SSH pour l'administration
+common_ports_autorises:
+  - 22
+  - 443

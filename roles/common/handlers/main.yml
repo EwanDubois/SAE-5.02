@@ -1,2 +1,5 @@
 ---
-# handlers file for common
+- name: Redemarrer ssh
+  ansible.builtin.service:
+    name: ssh
+    state: restarted

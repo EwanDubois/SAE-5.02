@@ -2,4 +2,5 @@
 collections:
   - name: community.docker
   - name: community.postgresql
+  - name: community.general
   - name: ansible.posix
