@@ -22,8 +22,8 @@ de dépannage) est entièrement fictif et décrit dans l'inventaire Ansible.
 | VM-app | application et conteneurs | 192.168.119.118 | 2 vCPU, 4 Go RAM, 30 Go |
 | VM-backup | dépôt des sauvegardes | 192.168.119.218 | 1 vCPU, 1 Go RAM, 10 Go |
 
-- Distribution : **Debian 12 (bookworm)**, installation minimale sans environnement graphique.
-- Hyperviseur : VMware, les deux VM en mode pont sur le réseau 192.168.119.0/24.
+- Distribution : **Debian 13 (trixie)**, installation minimale sans environnement graphique.
+- Hyperviseur :VirtualBox, carte 1 en NAT pour l'accès Internet, carte 2 en réseau privé hôte pour les adresses fixes.
 - Nœud de contrôle Ansible : mon poste, hors VM.
 - Les VM sont créées vierges à l'avance (Debian + SSH). Tout le reste est fait par
   `deploy.yml`.
