@@ -1,0 +1,63 @@
+# Généré par Ansible depuis roles/app/templates/docker-compose.yml.j2
+# Les images sont figées par des variables, aucune n'est en latest.
+services:
+
+  db:
+    image: {{ app_image_db }}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: {{ app_db_nom }}
+      POSTGRES_USER: {{ app_db_utilisateur }}
+      POSTGRES_PASSWORD: {{ vault_db_password }}
+    volumes:
+      - pmz_data:/var/lib/postgresql/data
+    ports:
+      # Boucle locale uniquement : le rôle seed s'y connecte depuis la VM,
+      # mais la base n'est pas joignable depuis le réseau.
+      - "127.0.0.1:5432:5432"
+    networks: [pmz]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ app_db_utilisateur }} -d {{ app_db_nom }}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    image: pmz-api:1.0
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    # Aucun port publié : joignable seulement depuis le réseau Docker.
+    networks: [pmz]
+
+  mail:
+    image: {{ app_image_mail }}
+    restart: unless-stopped
+    ports:
+      # Boucle locale uniquement : on y accède par un tunnel SSH pendant la démo.
+      - "127.0.0.1:8025:8025"
+    networks: [pmz]
+
+  front:
+    image: {{ app_image_front }}
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "443:443"
+    volumes:
+      - {{ app_racine }}/web:/usr/share/nginx/html:ro
+      - {{ app_racine }}/nginx/pmz.conf:/etc/nginx/conf.d/default.conf:ro
+      - {{ app_racine }}/certs:/etc/nginx/certs:ro
+    networks: [pmz]
+
+volumes:
+  pmz_data:
+
+networks:
+  pmz:
+    ipam:
+      config:
+        - subnet: {{ app_reseau_docker }}

@@ -1,2 +1,24 @@
 ---
-# defaults file for app
+# Racine de déploiement sur la VM
+app_racine: /opt/pmz
+
+# Sources applicatives, prises dans le dépôt depuis le nœud de contrôle
+app_source: "{{ playbook_dir }}/../app"
+
+# Réseau Docker dédié : rien n'est publié dessus, tout passe par le reverse proxy
+app_reseau_docker: 172.20.0.0/24
+
+# Base de données
+app_db_nom: pmz
+app_db_utilisateur: pmz
+
+# Images figées : aucune en latest, pour que le déploiement soit reproductible
+app_image_db: postgres:16.4-alpine
+app_image_mail: axllent/mailpit:v1.21
+app_image_front: nginx:1.27-alpine
+
+# Expéditeur des demandes d'intervention
+app_smtp_from: supervision-pmz@example.com
+
+# Compte propriétaire des fichiers sur la VM
+app_proprietaire: "{{ common_utilisateur | default('deploy') }}"

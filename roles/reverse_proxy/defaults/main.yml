@@ -1,2 +1,5 @@
 ---
-# defaults file for reverse_proxy
+rp_racine: "{{ app_racine | default('/opt/pmz') }}"
+rp_nom_commun: vm-app.sae502.local
+rp_validite_jours: 825
+rp_proprietaire: "{{ common_utilisateur | default('deploy') }}"

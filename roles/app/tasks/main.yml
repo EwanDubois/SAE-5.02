@@ -1,2 +1,67 @@
 ---
-# tasks file for app
+# Dépose les sources, génère la configuration depuis l'inventaire et le Vault,
+# puis démarre la base, l'API et le serveur de mail de test.
+# Le conteneur front est démarré par le rôle reverse_proxy, une fois son
+# certificat et sa configuration nginx en place.
+
+- name: Créer l'arborescence de déploiement
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ app_proprietaire }}"
+    group: "{{ app_proprietaire }}"
+    mode: "0750"
+  loop:
+    - "{{ app_racine }}"
+    - "{{ app_racine }}/api"
+    - "{{ app_racine }}/web"
+    - "{{ app_racine }}/nginx"
+    - "{{ app_racine }}/certs"
+
+- name: Déposer les sources de l'API
+  ansible.builtin.copy:
+    src: "{{ app_source }}/api/"
+    dest: "{{ app_racine }}/api/"
+    owner: "{{ app_proprietaire }}"
+    group: "{{ app_proprietaire }}"
+    mode: "0640"
+  notify: Reconstruire l'image de l'API
+
+- name: Déposer l'interface cartographique
+  ansible.builtin.copy:
+    src: "{{ app_source }}/web/"
+    dest: "{{ app_racine }}/web/"
+    owner: "{{ app_proprietaire }}"
+    group: "{{ app_proprietaire }}"
+    mode: "0644"
+
+- name: Générer le fichier d'environnement depuis le Vault
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_racine }}/.env"
+    owner: "{{ app_proprietaire }}"
+    group: "{{ app_proprietaire }}"
+    mode: "0600"      # contient le mot de passe de la base
+  no_log: true
+
+- name: Générer le fichier Compose
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ app_racine }}/docker-compose.yml"
+    owner: "{{ app_proprietaire }}"
+    group: "{{ app_proprietaire }}"
+    mode: "0640"
+
+- name: Démarrer la base, l'API et le serveur de mail
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_racine }}"
+    project_name: pmz
+    services:
+      - db
+      - api
+      - mail
+    build: policy
+    state: present
+    wait: true
+    wait_timeout: 180
+

@@ -1,2 +1,10 @@
 ---
-# handlers file for app
+# Rejoué uniquement quand les sources de l'API ont changé : une seconde
+# exécution sans modification ne reconstruit rien.
+- name: Reconstruire l'image de l'API
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_racine }}"
+    project_name: pmz
+    services: [api]
+    build: always
+    state: present

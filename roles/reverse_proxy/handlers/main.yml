@@ -1,2 +1,7 @@
 ---
-# handlers file for reverse_proxy
+- name: Redemarrer le reverse proxy
+  community.docker.docker_compose_v2:
+    project_src: "{{ rp_racine }}"
+    project_name: pmz
+    services: [front]
+    state: restarted

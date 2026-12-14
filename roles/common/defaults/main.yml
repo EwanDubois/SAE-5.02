@@ -4,8 +4,10 @@ common_utilisateur: deploy
 common_groupes_sup: []
 
 # Clé publique déposée pour cet utilisateur.
-# Par défaut on reprend celle du poste de contrôle.
-common_cle_publique: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub') }}"
+# Le chemin est une variable : pour déployer depuis un autre poste ou avec une
+# autre clé, on surcharge common_chemin_cle sans toucher aux tâches.
+common_chemin_cle: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519.pub"
+common_cle_publique: "{{ lookup('file', common_chemin_cle) }}"
 
 # Paquets de base
 common_paquets:

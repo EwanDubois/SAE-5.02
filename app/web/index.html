@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supervision des PMZ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{--encre:#16202b;--papier:#f7f6f2;--doux:#4c5a68;--trait:#d6d2c8;
+        --service:#2c6f62;--panne:#b03448;--intervention:#b0761c;--resolu:#2f5d8c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,sans-serif;background:var(--papier);color:var(--encre);display:flex;height:100vh}
+  #carte{flex:1}
+  aside{width:360px;border-left:1px solid var(--trait);background:#fff;padding:20px;overflow-y:auto}
+  h1{font-size:18px;margin:0 0 4px}
+  .sous{font-size:13px;color:var(--doux);margin:0 0 18px}
+  .legende{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;font-size:12px}
+  .legende span{display:flex;align-items:center;gap:5px}
+  .pastille{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .fiche{border:1px solid var(--trait);border-radius:8px;padding:14px;margin-bottom:12px}
+  .fiche h2{font-size:15px;margin:0 0 2px}
+  .fiche .ref{font-family:ui-monospace,monospace;font-size:12px;color:var(--doux)}
+  .fiche dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:12px 0;font-size:13px}
+  .fiche dt{color:var(--doux)}
+  .fiche dd{margin:0}
+  button{font:inherit;font-size:13px;padding:8px 12px;border-radius:6px;border:1px solid var(--trait);
+         background:#fff;cursor:pointer;margin-right:6px}
+  button.primaire{background:var(--panne);border-color:var(--panne);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  textarea{width:100%;min-height:150px;font:inherit;font-size:12px;padding:8px;
+           border:1px solid var(--trait);border-radius:6px;margin-top:8px}
+  .vide{color:var(--doux);font-size:13px}
+  .msg{font-size:13px;padding:10px;border-radius:6px;margin-top:10px}
+  .msg.ok{background:#e8f3f0;color:var(--service)}
+  .msg.ko{background:#f8e9eb;color:var(--panne)}
+</style>
+</head>
+<body>
+<div id="carte"></div>
+<aside>
+  <h1>Supervision des PMZ</h1>
+  <p class="sous">Jeu de données fictif — aucune donnée réelle.</p>
+  <div class="legende">
+    <span><i class="pastille" style="background:var(--service)"></i>En service</span>
+    <span><i class="pastille" style="background:var(--panne)"></i>En panne</span>
+    <span><i class="pastille" style="background:var(--intervention)"></i>Intervention</span>
+    <span><i class="pastille" style="background:var(--resolu)"></i>Résolu</span>
+  </div>
+  <div id="panneau"><p class="vide">Clique sur un PMZ pour voir sa fiche.</p></div>
+</aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const COULEURS = {en_service:'#2c6f62', en_panne:'#b03448', intervention:'#b0761c', resolu:'#2f5d8c'};
+const LIBELLES = {en_service:'En service', en_panne:'En panne', intervention:'Intervention en cours', resolu:'Résolu'};
+const AUTEUR = 'pilote.activite';
+
+const carte = L.map('carte').setView([45.787, 3.128], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {maxZoom: 18, attribution: '© OpenStreetMap'}).addTo(carte);
+
+let marqueurs = [];
+
+async function charger() {
+  marqueurs.forEach(m => carte.removeLayer(m));
+  marqueurs = [];
+  const pmz = await (await fetch('/api/pmz')).json();
+  if (!pmz.length) return;
+  pmz.forEach(p => {
+    const m = L.circleMarker([p.latitude, p.longitude], {
+      radius: 7 + Math.sqrt(p.capacite) / 4,
+      color: '#fff', weight: 2, fillColor: COULEURS[p.etat], fillOpacity: .9
+    }).addTo(carte);
+    m.bindTooltip(p.identifiant + ' — ' + LIBELLES[p.etat]);
+    m.on('click', () => fiche(p));
+    marqueurs.push(m);
+  });
+  carte.fitBounds(L.featureGroup(marqueurs).getBounds().pad(.2));
+}
+
+function fiche(p) {
+  const panneau = document.getElementById('panneau');
+  panneau.innerHTML = `
+    <div class="fiche">
+      <h2>${p.libelle}</h2>
+      <div class="ref">${p.identifiant}</div>
+      <dl>
+        <dt>État</dt><dd><i class="pastille" style="background:${COULEURS[p.etat]}"></i> ${LIBELLES[p.etat]}</dd>
+        <dt>Commune</dt><dd>${p.commune}</dd>
+        <dt>Zone</dt><dd>${p.zone_libelle}</dd>
+        <dt>Capacité</dt><dd>${p.capacite} positions</dd>
+        <dt>Locaux</dt><dd>${p.locaux} raccordables</dd>
+        <dt>Équipe</dt><dd>${p.equipe_nom || '—'}</dd>
+      </dl>
+      <div id="actions"></div>
+      <div id="retour"></div>
+    </div>`;
+  const actions = document.getElementById('actions');
+  if (p.etat === 'en_service') {
+    const b = document.createElement('button');
+    b.className = 'primaire';
+    b.textContent = 'Déclarer une panne';
+    b.onclick = () => declarer(p);
+    actions.appendChild(b);
+  } else if (p.etat === 'en_panne') {
+    const b = document.createElement('button');
+    b.textContent = 'Remettre en service';
+    b.onclick = () => changerEtat(p, 'en_service', null);
+    actions.appendChild(b);
+  }
+}
+
+async function declarer(p) {
+  await changerEtat(p, 'en_panne', 'cable sectionne lors de travaux');
+  const apercu = await fetch('/api/tickets', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({pmz_id: p.identifiant, type_panne: 'cable sectionne lors de travaux', auteur: AUTEUR})
+  });
+  const retour = document.getElementById('retour');
+  if (apercu.ok) {
+    const t = await apercu.json();
+    retour.innerHTML = `<div class="msg ok">Ticket ${t.reference} ouvert.<br>Demande envoyée à ${t.destinataire}.</div>`;
+  } else {
+    const e = await apercu.json();
+    retour.innerHTML = `<div class="msg ko">${e.detail}</div>`;
+  }
+}
+
+async function changerEtat(p, etat, type_panne) {
+  const r = await fetch('/api/pmz/' + p.identifiant + '/etat', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({etat, auteur: AUTEUR, type_panne})
+  });
+  if (!r.ok) {
+    const e = await r.json();
+    document.getElementById('retour').innerHTML = `<div class="msg ko">${e.detail}</div>`;
+    return;
+  }
+  p.etat = etat;
+  await charger();
+  fiche(p);
+}
+
+charger();
+setInterval(charger, 15000);
+</script>
+</body>
+</html>

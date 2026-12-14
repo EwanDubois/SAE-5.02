@@ -1,2 +1,55 @@
 ---
-# tasks file for reverse_proxy
+# Dernier rôle de la chaîne : on n'ouvre le service à l'extérieur qu'une fois
+# la base peuplée et l'API prête à répondre.
+
+- name: Installer openssl
+  ansible.builtin.apt:
+    name: openssl
+    state: present
+
+- name: Générer le certificat auto-signé
+  ansible.builtin.command:
+    cmd: >
+      openssl req -x509 -nodes -newkey rsa:2048
+      -keyout {{ rp_racine }}/certs/pmz.key
+      -out {{ rp_racine }}/certs/pmz.crt
+      -days {{ rp_validite_jours }}
+      -subj "/C=FR/ST=Auvergne/L=Clermont-Ferrand/O=SAE502/CN={{ rp_nom_commun }}"
+    creates: "{{ rp_racine }}/certs/pmz.crt"   # rend la tâche rejouable
+  notify: Redemarrer le reverse proxy
+
+- name: Restreindre les droits sur la clé privée
+  ansible.builtin.file:
+    path: "{{ rp_racine }}/certs/pmz.key"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Générer la configuration nginx
+  ansible.builtin.template:
+    src: pmz.conf.j2
+    dest: "{{ rp_racine }}/nginx/pmz.conf"
+    owner: "{{ rp_proprietaire }}"
+    group: "{{ rp_proprietaire }}"
+    mode: "0644"
+  notify: Redemarrer le reverse proxy
+
+- name: Démarrer le reverse proxy
+  community.docker.docker_compose_v2:
+    project_src: "{{ rp_racine }}"
+    project_name: pmz
+    services: [front]
+    state: present
+    wait: true
+    wait_timeout: 60
+
+- name: Vérifier que le service répond en HTTPS
+  ansible.builtin.uri:
+    url: "https://127.0.0.1/api/health"
+    validate_certs: false        # certificat auto-signé, assumé en laboratoire
+    status_code: 200
+  register: _sonde
+  retries: 6
+  delay: 5
+  until: _sonde.status is defined and _sonde.status == 200
+  changed_when: false

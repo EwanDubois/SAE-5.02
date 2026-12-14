@@ -100,3 +100,28 @@ CREATE TABLE IF NOT EXISTS modele_mail (
 CREATE INDEX IF NOT EXISTS idx_pmz_zone       ON pmz (zone_code);
 CREATE INDEX IF NOT EXISTS idx_historique_pmz ON historique (pmz_id, horodatage DESC);
 CREATE INDEX IF NOT EXISTS idx_ticket_pmz     ON ticket (pmz_id, ouvert_le DESC);
+
+-- --- 3. MODELE DE MAIL PAR DEFAUT -------------------------------------
+-- Cree s'il n'existe pas. DO NOTHING et non DO UPDATE : si quelqu'un
+-- modifie le modele depuis l'application, un redeploiement ne l'ecrase pas.
+INSERT INTO modele_mail (code, objet, corps) VALUES (
+  'intervention',
+  '[{reference}] Demande d''intervention - {pmz} - {commune}',
+  'Bonjour,
+
+Une panne vient d''etre declaree sur le point de mutualisation suivant.
+
+  Reference PMZ    : {pmz}
+  Libelle          : {libelle}
+  Commune          : {commune}
+  Zone             : {zone}
+  Type de panne    : {type_panne}
+  Locaux impactes  : {locaux}
+
+Declaree par {auteur} le {horodatage}.
+Reference du ticket : {reference}
+
+Merci de prendre en charge l''intervention.
+
+-- Message genere automatiquement par la supervision PMZ.'
+) ON CONFLICT (code) DO NOTHING;
