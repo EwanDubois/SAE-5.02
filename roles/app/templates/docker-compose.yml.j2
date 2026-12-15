@@ -36,15 +36,19 @@ services:
   mail:
     image: {{ app_image_mail }}
     restart: unless-stopped
+    environment:
+      # Sert l'interface web sous /mail/ : elle est publiée par le reverse
+      # proxy, sans ouvrir de port supplémentaire sur la VM.
+      MP_WEBROOT: /mail
     ports:
-      # Boucle locale uniquement : on y accède par un tunnel SSH pendant la démo.
+      # Boucle locale uniquement : accès de secours depuis la VM elle-même.
       - "127.0.0.1:8025:8025"
     networks: [pmz]
 
   front:
     image: {{ app_image_front }}
     restart: unless-stopped
-    depends_on: [api]
+    depends_on: [api, mail]
     ports:
       - "443:443"
     volumes:
