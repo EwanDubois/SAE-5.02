@@ -1,6 +1,8 @@
 ---
 # Référentiel fictif. Aucune donnée réelle d'Orange.
-# C'est ce fichier que l'on modifie pour ajouter une zone en démonstration.
+# C'est ce fichier que l'on modifie pour ajouter une zone ou un PMZ :
+# le rôle seed le réinjecte en base à chaque déploiement, sans jamais
+# toucher aux états ni aux tickets.
 
 zones:
   - code: ZA
@@ -28,6 +30,36 @@ zones:
         longitude: 3.098
         capacite: 144
         locaux: 118
+      - identifiant: PMZ-A-004
+        libelle: PMZ Faubourg Nord
+        latitude: 45.8047
+        longitude: 3.0771
+        capacite: 576
+        locaux: 327
+      - identifiant: PMZ-A-005
+        libelle: PMZ Clos des Chênes
+        latitude: 45.8388
+        longitude: 3.09
+        capacite: 576
+        locaux: 369
+      - identifiant: PMZ-A-006
+        libelle: PMZ La Croisée
+        latitude: 45.838
+        longitude: 3.1216
+        capacite: 288
+        locaux: 255
+      - identifiant: PMZ-A-007
+        libelle: PMZ Route de la Forêt
+        latitude: 45.8337
+        longitude: 3.1247
+        capacite: 288
+        locaux: 215
+      - identifiant: PMZ-A-008
+        libelle: PMZ Plateau de Serres
+        latitude: 45.808
+        longitude: 3.1082
+        capacite: 144
+        locaux: 92
 
   - code: ZB
     libelle: Zone Sud
@@ -48,3 +80,207 @@ zones:
         longitude: 3.158
         capacite: 144
         locaux: 87
+      - identifiant: PMZ-B-003
+        libelle: PMZ Collège
+        latitude: 45.7684
+        longitude: 3.1498
+        capacite: 576
+        locaux: 340
+      - identifiant: PMZ-B-004
+        libelle: PMZ Cité Verte
+        latitude: 45.7456
+        longitude: 3.1337
+        capacite: 288
+        locaux: 169
+      - identifiant: PMZ-B-005
+        libelle: PMZ Les Charmilles
+        latitude: 45.7439
+        longitude: 3.1705
+        capacite: 144
+        locaux: 100
+      - identifiant: PMZ-B-006
+        libelle: PMZ Les Hauts-Prés
+        latitude: 45.769
+        longitude: 3.1331
+        capacite: 432
+        locaux: 316
+      - identifiant: PMZ-B-007
+        libelle: PMZ Avenue des Marronniers
+        latitude: 45.7414
+        longitude: 3.1359
+        capacite: 288
+        locaux: 169
+      - identifiant: PMZ-B-008
+        libelle: PMZ Chemin des Vignes
+        latitude: 45.7685
+        longitude: 3.1428
+        capacite: 144
+        locaux: 92
+
+  - code: ZC
+    libelle: Zone Est
+    commune: Beaupré-les-Vignes
+    equipe:
+      nom: Équipe dépannage Est
+      contact: zone-c-depannage@example.com
+    pmz:
+      - identifiant: PMZ-C-001
+        libelle: PMZ Zone d'activités
+        latitude: 45.7903
+        longitude: 3.2027
+        capacite: 144
+        locaux: 96
+      - identifiant: PMZ-C-002
+        libelle: PMZ Rue des Écoles
+        latitude: 45.7884
+        longitude: 3.2158
+        capacite: 288
+        locaux: 168
+      - identifiant: PMZ-C-003
+        libelle: PMZ Bellevue
+        latitude: 45.7768
+        longitude: 3.2258
+        capacite: 432
+        locaux: 359
+      - identifiant: PMZ-C-004
+        libelle: PMZ Les Jardins
+        latitude: 45.7829
+        longitude: 3.1999
+        capacite: 432
+        locaux: 303
+      - identifiant: PMZ-C-005
+        libelle: PMZ Lotissement du Parc
+        latitude: 45.7897
+        longitude: 3.213
+        capacite: 144
+        locaux: 115
+      - identifiant: PMZ-C-006
+        libelle: PMZ Centre commercial
+        latitude: 45.792
+        longitude: 3.1958
+        capacite: 144
+        locaux: 102
+      - identifiant: PMZ-C-007
+        libelle: PMZ Les Genêts
+        latitude: 45.8005
+        longitude: 3.182
+        capacite: 576
+        locaux: 461
+      - identifiant: PMZ-C-008
+        libelle: PMZ Quartier Saint-Roch
+        latitude: 45.8006
+        longitude: 3.2222
+        capacite: 144
+        locaux: 102
+
+  - code: ZD
+    libelle: Zone Ouest
+    commune: Roche-Vallier
+    equipe:
+      nom: Équipe dépannage Ouest
+      contact: zone-d-depannage@example.com
+    pmz:
+      - identifiant: PMZ-D-001
+        libelle: PMZ Place du Marché
+        latitude: 45.7645
+        longitude: 3.0204
+        capacite: 576
+        locaux: 417
+      - identifiant: PMZ-D-002
+        libelle: PMZ Le Moulin
+        latitude: 45.7609
+        longitude: 3.0372
+        capacite: 288
+        locaux: 202
+      - identifiant: PMZ-D-003
+        libelle: PMZ Les Acacias
+        latitude: 45.7593
+        longitude: 3.0105
+        capacite: 288
+        locaux: 159
+      - identifiant: PMZ-D-004
+        libelle: PMZ Les Sources
+        latitude: 45.7617
+        longitude: 3.0129
+        capacite: 288
+        locaux: 214
+      - identifiant: PMZ-D-005
+        libelle: PMZ Stade municipal
+        latitude: 45.7958
+        longitude: 3.0357
+        capacite: 576
+        locaux: 346
+      - identifiant: PMZ-D-006
+        libelle: PMZ Parc des Sports
+        latitude: 45.8009
+        longitude: 3.0115
+        capacite: 144
+        locaux: 130
+      - identifiant: PMZ-D-007
+        libelle: PMZ Pont-Neuf
+        latitude: 45.7813
+        longitude: 3.0471
+        capacite: 288
+        locaux: 230
+      - identifiant: PMZ-D-008
+        libelle: PMZ Les Tilleuls
+        latitude: 45.7855
+        longitude: 3.0136
+        capacite: 576
+        locaux: 359
+
+  - code: ZE
+    libelle: Zone Centre
+    commune: Vernay-le-Haut
+    equipe:
+      nom: Équipe dépannage Centre
+      contact: zone-e-depannage@example.com
+    pmz:
+      - identifiant: PMZ-E-001
+        libelle: PMZ Les Lavandes
+        latitude: 45.7817
+        longitude: 3.1101
+        capacite: 432
+        locaux: 366
+      - identifiant: PMZ-E-002
+        libelle: PMZ Rond-point du Puy
+        latitude: 45.7995
+        longitude: 3.1087
+        capacite: 144
+        locaux: 124
+      - identifiant: PMZ-E-003
+        libelle: PMZ Les Ormeaux
+        latitude: 45.7775
+        longitude: 3.0994
+        capacite: 288
+        locaux: 185
+      - identifiant: PMZ-E-004
+        libelle: PMZ Terrasses du Val
+        latitude: 45.8011
+        longitude: 3.1228
+        capacite: 432
+        locaux: 302
+      - identifiant: PMZ-E-005
+        libelle: PMZ Hameau de Chantegrit
+        latitude: 45.7821
+        longitude: 3.1022
+        capacite: 144
+        locaux: 131
+      - identifiant: PMZ-E-006
+        libelle: PMZ Rue de l'Église
+        latitude: 45.8056
+        longitude: 3.1
+        capacite: 288
+        locaux: 236
+      - identifiant: PMZ-E-007
+        libelle: PMZ Les Garennes
+        latitude: 45.806
+        longitude: 3.1082
+        capacite: 432
+        locaux: 322
+      - identifiant: PMZ-E-008
+        libelle: PMZ Vieux Bourg
+        latitude: 45.7748
+        longitude: 3.1243
+        capacite: 432
+        locaux: 306
