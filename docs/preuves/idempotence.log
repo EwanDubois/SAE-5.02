@@ -1,0 +1,132 @@
+
+PLAY [Déploiement de l'application PMZ] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [vm-app]
+
+TASK [common : Mettre à jour le cache apt] *************************************
+ok: [vm-app]
+
+TASK [common : Installer les paquets de base] **********************************
+ok: [vm-app]
+
+TASK [common : Régler le fuseau horaire] ***************************************
+ok: [vm-app]
+
+TASK [common : Créer l'utilisateur applicatif] *********************************
+ok: [vm-app]
+
+TASK [common : Déposer la clé publique du poste de contrôle] *******************
+ok: [vm-app]
+
+TASK [common : Durcir la configuration SSH] ************************************
+ok: [vm-app] => (item={'regexp': '^#?PasswordAuthentication', 'line': 'PasswordAuthentication no'})
+ok: [vm-app] => (item={'regexp': '^#?PermitRootLogin', 'line': 'PermitRootLogin no'})
+
+TASK [common : Autoriser les ports déclarés] ***********************************
+ok: [vm-app] => (item=22)
+ok: [vm-app] => (item=443)
+
+TASK [common : Refuser tout le reste en entrée] ********************************
+ok: [vm-app]
+
+TASK [common : Autoriser les sorties] ******************************************
+ok: [vm-app]
+
+TASK [common : Activer le pare-feu] ********************************************
+ok: [vm-app]
+
+TASK [docker : Créer le répertoire des clés apt] *******************************
+ok: [vm-app]
+
+TASK [docker : Télécharger la clé GPG Docker] **********************************
+ok: [vm-app]
+
+TASK [docker : Déclarer le dépôt Docker] ***************************************
+ok: [vm-app]
+
+TASK [docker : Installer Docker Engine et Compose] *****************************
+ok: [vm-app]
+
+TASK [docker : Démarrer et activer le service Docker] **************************
+ok: [vm-app]
+
+TASK [docker : Ajouter l'utilisateur applicatif au groupe docker] **************
+ok: [vm-app]
+
+TASK [docker : Vérifier que Docker répond] *************************************
+ok: [vm-app]
+
+TASK [app : Créer l'arborescence de déploiement] *******************************
+ok: [vm-app] => (item=/opt/pmz)
+ok: [vm-app] => (item=/opt/pmz/api)
+ok: [vm-app] => (item=/opt/pmz/nginx)
+ok: [vm-app] => (item=/opt/pmz/certs)
+
+TASK [app : Créer le répertoire des fichiers servis par nginx] *****************
+ok: [vm-app]
+
+TASK [app : Déposer les sources de l'API] **************************************
+ok: [vm-app]
+
+TASK [app : Déposer l'interface cartographique] ********************************
+ok: [vm-app]
+
+TASK [app : Générer le fichier d'environnement depuis le Vault] ****************
+ok: [vm-app]
+
+TASK [app : Générer le fichier Compose] ****************************************
+ok: [vm-app]
+
+TASK [app : Démarrer la base, l'API et le serveur de mail] *********************
+ok: [vm-app]
+
+TASK [seed : Créer le dossier des scripts SQL] *********************************
+ok: [vm-app]
+
+TASK [seed : Attendre que PostgreSQL accepte les connexions] *******************
+ok: [vm-app]
+
+TASK [seed : Déposer le schéma] ************************************************
+ok: [vm-app]
+
+TASK [seed : Appliquer le schéma (CREATE TABLE IF NOT EXISTS, rejouable)] ******
+ok: [vm-app]
+
+TASK [seed : Générer le référentiel depuis l'inventaire] ***********************
+ok: [vm-app]
+
+TASK [seed : Appliquer le référentiel (upsert, aucun DELETE)] ******************
+skipping: [vm-app]
+
+TASK [seed : Compter ce qui a été chargé] **************************************
+ok: [vm-app]
+
+TASK [seed : Afficher le référentiel chargé] ***********************************
+ok: [vm-app] => 
+  msg: 'Référentiel : 5 zones, 40 PMZ, 5 équipes'
+
+TASK [reverse_proxy : Installer openssl] ***************************************
+ok: [vm-app]
+
+TASK [reverse_proxy : Générer le certificat auto-signé] ************************
+ok: [vm-app]
+
+TASK [reverse_proxy : Restreindre les droits sur la clé privée] ****************
+ok: [vm-app]
+
+TASK [reverse_proxy : Générer la configuration nginx] **************************
+ok: [vm-app]
+
+TASK [reverse_proxy : Démarrer le reverse proxy] *******************************
+ok: [vm-app]
+
+TASK [reverse_proxy : Vérifier que le service répond en HTTPS] *****************
+ok: [vm-app]
+
+PLAY [Configuration de la cible de sauvegarde] *********************************
+skipping: no hosts matched
+
+PLAY RECAP *********************************************************************
+vm-app                     : ok=38   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+

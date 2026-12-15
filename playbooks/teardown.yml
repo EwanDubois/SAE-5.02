@@ -1,9 +1,48 @@
 ---
-- name: Suppression des conteneurs
+# Démantèlement de l'application sur la VM applicative.
+#
+# Par défaut le volume de données est conservé : on retire le service, pas
+# les tickets ni l'historique. Pour repartir d'une base vierge :
+#   ansible-playbook playbooks/teardown.yml -e supprimer_volumes=true
+#
+# Les variables du rôle app sont relues ici plutôt que redéfinies, pour
+# qu'un changement de chemin n'ait à se faire qu'à un seul endroit.
+
+- name: Démantèlement de l'application PMZ
   hosts: app
   become: true
+
   vars:
     supprimer_volumes: false
-  roles:
-    - role: app
-      tags: [teardown]
+
+  vars_files:
+    - ../roles/app/defaults/main.yml
+
+  tasks:
+    - name: Vérifier qu'un déploiement est présent
+      ansible.builtin.stat:
+        path: "{{ app_racine }}/docker-compose.yml"
+      register: compose
+
+    # Le projet Compose porte les quatre conteneurs, front compris :
+    # les arrêter ici suffit, le reverse proxy n'a pas de play dédié.
+    - name: Arrêter et supprimer les conteneurs
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_racine }}"
+        project_name: pmz
+        state: absent
+        remove_volumes: "{{ supprimer_volumes | bool }}"
+      when: compose.stat.exists
+
+    - name: Supprimer l'arborescence de déploiement
+      ansible.builtin.file:
+        path: "{{ app_racine }}"
+        state: absent
+
+    - name: Rappeler ce qui a été conservé
+      ansible.builtin.debug:
+        msg: >-
+          Application démantelée.
+          {{ 'Volume pmz_data supprimé : la base repartira vide.'
+             if supprimer_volumes | bool
+             else 'Volume pmz_data conservé : états et tickets intacts.' }}
