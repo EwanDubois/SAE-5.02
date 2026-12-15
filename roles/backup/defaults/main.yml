@@ -1,2 +1,15 @@
 ---
-# defaults file for backup
+# Compte qui reçoit les archives sur la VM de sauvegarde.
+backup_utilisateur: sauvegarde
+backup_racine: /srv/sauvegardes
+backup_depot: /srv/sauvegardes/pmz
+
+# Archives conservées sur la cible, en jours.
+backup_retention_jours: 14
+
+# Clé dédiée au transfert. Elle est générée sur la VM applicative : sa partie
+# privée n'en sort jamais, seule la partie publique est déposée sur la cible.
+backup_cle_privee: /root/.ssh/id_ed25519_sauvegarde
+
+# Répertoire de travail des dumps sur la VM applicative.
+backup_local: /var/sauvegardes

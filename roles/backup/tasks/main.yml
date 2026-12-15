@@ -1,2 +1,52 @@
 ---
-# tasks file for backup
+# Prépare VM-backup comme cible de dépôt. Ce rôle ne sauvegarde rien lui-même :
+# il met en place le compte, le répertoire et l'autorisation SSH dont
+# playbooks/backup.yml a besoin pour déposer ses archives.
+
+- name: Créer le compte de dépôt des sauvegardes
+  ansible.builtin.user:
+    name: "{{ backup_utilisateur }}"
+    home: "{{ backup_racine }}"
+    shell: /bin/bash
+    create_home: true
+
+- name: Créer le répertoire des archives
+  ansible.builtin.file:
+    path: "{{ backup_depot }}"
+    state: directory
+    owner: "{{ backup_utilisateur }}"
+    group: "{{ backup_utilisateur }}"
+    mode: "0700"
+
+- name: S'assurer que /root/.ssh existe sur la VM applicative
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    mode: "0700"
+  delegate_to: "{{ groups['app'] | first }}"
+  run_once: true
+
+# creates: rend la tâche idempotente. Sans lui, une nouvelle clé serait
+# générée à chaque passage et la cible n'accepterait plus l'ancienne.
+- name: Générer la clé de transfert sur la VM applicative
+  ansible.builtin.command:
+    cmd: ssh-keygen -t ed25519 -N '' -C sauvegarde-pmz -f {{ backup_cle_privee }}
+    creates: "{{ backup_cle_privee }}"
+  delegate_to: "{{ groups['app'] | first }}"
+  run_once: true
+
+- name: Lire la partie publique de la clé
+  ansible.builtin.slurp:
+    src: "{{ backup_cle_privee }}.pub"
+  delegate_to: "{{ groups['app'] | first }}"
+  run_once: true
+  register: backup_cle_publique
+
+# La clé est restreinte : elle ne sert qu'à déposer des fichiers, pas à
+# ouvrir un terminal ni à relayer des connexions.
+- name: Autoriser la VM applicative à déposer des archives
+  ansible.posix.authorized_key:
+    user: "{{ backup_utilisateur }}"
+    key: "{{ backup_cle_publique.content | b64decode | trim }}"
+    state: present
+    key_options: 'no-agent-forwarding,no-port-forwarding,no-pty,no-X11-forwarding'

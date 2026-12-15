@@ -1,7 +1,87 @@
 ---
-- name: Sauvegarde de la base vers VM-backup
+# Sauvegarde de la base PMZ vers la VM de dépôt.
+#   ansible-playbook playbooks/backup.yml --ask-vault-pass -K
+#
+# Le rôle backup (joué par deploy.yml) doit avoir préparé la cible au
+# préalable : compte, répertoire et clé autorisée.
+
+- name: Sauvegarde de la base PMZ
   hosts: app
   become: true
-  roles:
-    - role: backup
-      tags: [backup]
+
+  vars_files:
+    - ../roles/app/defaults/main.yml
+    - ../roles/backup/defaults/main.yml
+
+  tasks:
+    - name: Nommer l'archive avec la date et l'heure
+      ansible.builtin.set_fact:
+        backup_archive: "pmz-{{ ansible_date_time.iso8601_basic_short }}.dump"
+        backup_cible: "{{ hostvars[groups['backup'] | first].ansible_host }}"
+
+    - name: Créer le répertoire de travail des dumps
+      ansible.builtin.file:
+        path: "{{ backup_local }}"
+        state: directory
+        mode: "0700"
+
+    # -Fc : format personnalisé, compressé et relisible par pg_restore.
+    - name: Produire le dump de la base
+      ansible.builtin.shell:
+        cmd: >
+          docker exec pmz-db-1
+          pg_dump -U {{ app_db_utilisateur }} -d {{ app_db_nom }} -Fc
+          > {{ backup_local }}/{{ backup_archive }}
+        creates: "{{ backup_local }}/{{ backup_archive }}"
+
+    - name: Relever la taille de l'archive
+      ansible.builtin.stat:
+        path: "{{ backup_local }}/{{ backup_archive }}"
+      register: dump
+
+    # Une sauvegarde qu'on ne vérifie pas n'est pas une sauvegarde : un dump
+    # vide se transfère aussi bien qu'un bon, et ne se voit qu'à la
+    # restauration, c'est-à-dire trop tard.
+    - name: Refuser une archive vide ou tronquée
+      ansible.builtin.assert:
+        that:
+          - dump.stat.exists
+          - dump.stat.size > 1024
+        fail_msg: >-
+          Archive de {{ dump.stat.size | default(0) }} octets : sauvegarde
+          invalide, le transfert est annulé.
+        success_msg: >-
+          Archive produite : {{ (dump.stat.size / 1024) | round(1) }} Ko.
+
+    - name: Transférer l'archive vers la VM de sauvegarde
+      ansible.builtin.command:
+        cmd: >
+          scp -i {{ backup_cle_privee }}
+          -o StrictHostKeyChecking=accept-new
+          {{ backup_local }}/{{ backup_archive }}
+          {{ backup_utilisateur }}@{{ backup_cible }}:{{ backup_depot }}/
+      changed_when: true
+
+    - name: Appliquer la rétention sur la cible
+      ansible.builtin.command:
+        cmd: >
+          ssh -i {{ backup_cle_privee }}
+          -o StrictHostKeyChecking=accept-new
+          {{ backup_utilisateur }}@{{ backup_cible }}
+          find {{ backup_depot }} -name 'pmz-*.dump'
+          -mtime +{{ backup_retention_jours }} -delete
+      changed_when: false
+
+    - name: Lister ce qui est présent sur la cible
+      ansible.builtin.command:
+        cmd: >
+          ssh -i {{ backup_cle_privee }}
+          -o StrictHostKeyChecking=accept-new
+          {{ backup_utilisateur }}@{{ backup_cible }}
+          ls -lh {{ backup_depot }}
+      register: inventaire_archives
+      changed_when: false
+
+    - name: Afficher l'état du dépôt
+      ansible.builtin.debug:
+        var: inventaire_archives.stdout_lines

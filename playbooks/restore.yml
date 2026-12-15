@@ -1,9 +1,67 @@
 ---
-- name: Restauration d'une archive
+# Restauration d'une archive produite par backup.yml.
+#   ansible-playbook playbooks/restore.yml -e archive=pmz-20261215T101500.dump \
+#     --ask-vault-pass -K
+#
+# L'API est arrêtée le temps de la restauration : pg_restore --clean supprime
+# les tables avant de les recréer, et une requête qui tomberait au milieu
+# verrait une base incohérente.
+
+- name: Restauration de la base PMZ
   hosts: app
   become: true
+
   vars:
     archive: ""
-  roles:
-    - role: backup
-      tags: [restore]
+
+  vars_files:
+    - ../roles/app/defaults/main.yml
+    - ../roles/backup/defaults/main.yml
+
+  tasks:
+    - name: Exiger le nom de l'archive
+      ansible.builtin.assert:
+        that: archive | length > 0
+        fail_msg: >-
+          Préciser l'archive à restaurer :
+          -e archive=pmz-AAAAMMJJTHHMMSS.dump
+
+    - name: Définir l'adresse de la VM de sauvegarde
+      ansible.builtin.set_fact:
+        backup_cible: "{{ hostvars[groups['backup'] | first].ansible_host }}"
+
+    - name: Rapatrier l'archive depuis la VM de sauvegarde
+      ansible.builtin.command:
+        cmd: >
+          scp -i {{ backup_cle_privee }}
+          -o StrictHostKeyChecking=accept-new
+          {{ backup_utilisateur }}@{{ backup_cible }}:{{ backup_depot }}/{{ archive }}
+          {{ backup_local }}/{{ archive }}
+        creates: "{{ backup_local }}/{{ archive }}"
+
+    - name: Arrêter l'API
+      community.docker.docker_container:
+        name: pmz-api-1
+        state: stopped
+
+    - name: Déposer l'archive dans le conteneur de base
+      ansible.builtin.command:
+        cmd: docker cp {{ backup_local }}/{{ archive }} pmz-db-1:/tmp/restore.dump
+      changed_when: true
+
+    - name: Restaurer la base
+      ansible.builtin.command:
+        cmd: >
+          docker exec pmz-db-1
+          pg_restore -U {{ app_db_utilisateur }} -d {{ app_db_nom }}
+          --clean --if-exists /tmp/restore.dump
+      changed_when: true
+
+    - name: Redémarrer l'API
+      community.docker.docker_container:
+        name: pmz-api-1
+        state: started
+
+    - name: Confirmer la restauration
+      ansible.builtin.debug:
+        msg: "Base restaurée depuis {{ archive }}. L'API est repartie."

@@ -1,0 +1,35 @@
+
+PLAY [Restauration de la base PMZ] *********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [vm-app]
+
+TASK [Exiger le nom de l'archive] **********************************************
+ok: [vm-app] => changed=false 
+  msg: All assertions passed
+
+TASK [Définir l'adresse de la VM de sauvegarde] ********************************
+ok: [vm-app]
+
+TASK [Rapatrier l'archive depuis la VM de sauvegarde] **************************
+ok: [vm-app]
+
+TASK [Arrêter l'API] ***********************************************************
+changed: [vm-app]
+
+TASK [Déposer l'archive dans le conteneur de base] *****************************
+changed: [vm-app]
+
+TASK [Restaurer la base] *******************************************************
+changed: [vm-app]
+
+TASK [Redémarrer l'API] ********************************************************
+changed: [vm-app]
+
+TASK [Confirmer la restauration] ***********************************************
+ok: [vm-app] => 
+  msg: Base restaurée depuis pmz-20261215T104018.dump. L'API est repartie.
+
+PLAY RECAP *********************************************************************
+vm-app                     : ok=9    changed=4    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
