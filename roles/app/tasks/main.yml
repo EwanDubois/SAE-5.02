@@ -14,9 +14,20 @@
   loop:
     - "{{ app_racine }}"
     - "{{ app_racine }}/api"
-    - "{{ app_racine }}/web"
     - "{{ app_racine }}/nginx"
     - "{{ app_racine }}/certs"
+
+# nginx sert ces fichiers avec un worker non privilégié (uid 101 dans le
+# conteneur). Il lui faut le droit de traverser le répertoire, d'où le 0755
+# ici, alors que le reste du déploiement (configuration, secrets, certificat)
+# reste en 0750, réservé à l'utilisateur de déploiement.
+- name: Créer le répertoire des fichiers servis par nginx
+  ansible.builtin.file:
+    path: "{{ app_racine }}/web"
+    state: directory
+    owner: "{{ app_proprietaire }}"
+    group: "{{ app_proprietaire }}"
+    mode: "0755"
 
 - name: Déposer les sources de l'API
   ansible.builtin.copy:
