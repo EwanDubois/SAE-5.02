@@ -101,7 +101,25 @@ CREATE INDEX IF NOT EXISTS idx_pmz_zone       ON pmz (zone_code);
 CREATE INDEX IF NOT EXISTS idx_historique_pmz ON historique (pmz_id, horodatage DESC);
 CREATE INDEX IF NOT EXISTS idx_ticket_pmz     ON ticket (pmz_id, ouvert_le DESC);
 
--- --- 3. MODELE DE MAIL PAR DEFAUT -------------------------------------
+-- --- 3. SEQUENCE DES REFERENCES DE TICKETS ----------------------------
+-- La reference etait deduite de count(*) sur la table ticket. Deux defauts :
+-- une suppression faisait reutiliser un numero deja pris, et deux demandes
+-- simultanees recevaient la meme reference. Une sequence garantit l'unicite
+-- dans les deux cas.
+--
+-- Creee une seule fois, et calee sur l'existant pour ne pas entrer en
+-- collision avec les tickets deja enregistres. Le troisieme argument de
+-- setval a FALSE signifie : la prochaine valeur rendue sera celle-ci.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_class WHERE relname = 'ticket_reference_seq') THEN
+    CREATE SEQUENCE ticket_reference_seq;
+    PERFORM setval('ticket_reference_seq', (SELECT count(*) FROM ticket) + 1, FALSE);
+  END IF;
+END $$;
+
+
+-- --- 4. MODELE DE MAIL PAR DEFAUT -------------------------------------
 -- Cree s'il n'existe pas. DO NOTHING et non DO UPDATE : si quelqu'un
 -- modifie le modele depuis l'application, un redeploiement ne l'ecrase pas.
 INSERT INTO modele_mail (code, objet, corps) VALUES (

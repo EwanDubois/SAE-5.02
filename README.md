@@ -56,7 +56,7 @@ L'interface est une page statique (HTML + **Leaflet**) servie par le conteneur `
 Elle est déposée par le rôle `app` et n'a pas de conteneur à elle. Elle interroge
 l'API en `/api/`, que nginx relaie en interne vers `api:8000`.
 
-L'API est écrite en **FastAPI** et expose quatre points d'entrée :
+L'API est écrite en **FastAPI** et expose cinq points d'entrée :
 
 | Méthode | Chemin | Rôle |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ L'API est écrite en **FastAPI** et expose quatre points d'entrée :
 | `GET` | `/api/pmz` | liste des PMZ avec leur état courant |
 | `POST` | `/api/pmz/{id}/etat` | changement d'état |
 | `POST` | `/api/tickets` | ouverture d'une demande d'intervention |
+| `GET` | `/api/historique/{id}` | les cinquante dernières transitions d'un PMZ |
 
 Deux règles sont tenues côté serveur, pas côté navigateur :
 

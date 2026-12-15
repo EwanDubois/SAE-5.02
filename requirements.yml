@@ -1,6 +1,12 @@
 ---
+# Versions figees, au meme titre que les images Docker : un deploiement
+# refait dans six mois doit installer exactement les memes collections.
 collections:
   - name: community.docker
+    version: "4.7.0"
   - name: community.postgresql
+    version: "4.1.0"
   - name: community.general
+    version: "11.2.1"
   - name: ansible.posix
+    version: "2.1.0"

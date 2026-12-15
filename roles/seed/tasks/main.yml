@@ -1,7 +1,8 @@
 ---
 # Ce role n'ecrit QUE dans les tables du referentiel : zone, equipe, pmz.
 # Les tables etat_pmz, ticket, historique et mail_archive ne sont citees
-# nulle part ici, c'est volontaire et c'est verifie par un test.
+# nulle part ici. C'est la garantie qu'un redeploiement ne touche pas
+# aux etats, aux tickets ni a l'historique.
 
 - name: Créer le dossier des scripts SQL
   ansible.builtin.file:

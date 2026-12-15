@@ -1,9 +1,10 @@
 """API de supervision des PMZ.
 
-Trois endpoints metier :
+Endpoints metier :
   GET  /api/pmz                  liste des PMZ avec leur etat courant
   POST /api/pmz/{id}/etat        declare un changement d'etat
   POST /api/tickets              ouvre un ticket et envoie la demande d'intervention
+  GET  /api/historique/{id}      les cinquante dernieres transitions d'un PMZ
 
 La regle metier centrale du projet est la deduction du destinataire :
 le ticket part a l'equipe de depannage de la zone du PMZ, jamais a une
@@ -184,8 +185,11 @@ def ouvrir_ticket(demande: DemandeTicket):
         if modele is None:
             raise HTTPException(status_code=500, detail="modele de mail absent")
 
-        cur.execute("SELECT count(*) AS n FROM ticket")
-        reference = "INT-{:05d}".format(cur.fetchone()["n"] + 1)
+        # Une sequence, pas un count : elle peut laisser des trous si une
+        # insertion echoue, mais elle ne rend jamais deux fois le meme
+        # numero, meme apres une suppression ou en acces concurrent.
+        cur.execute("SELECT nextval('ticket_reference_seq') AS n")
+        reference = "INT-{:05d}".format(cur.fetchone()["n"])
 
         objet, corps = _rendre_modele(modele, pmz, demande.type_panne, demande.auteur, reference)
         if demande.corps:                      # l'utilisateur a modifie le corps
